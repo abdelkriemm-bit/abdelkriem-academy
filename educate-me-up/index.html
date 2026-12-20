@@ -294,6 +294,22 @@ async function showLogin(kind,id){const x=kind==='parent'?fam(id):tch(id);const 
   const msg=loginMsg(kind==='parent'?x.parent:x.name,info,kind);
   const l=modal(`<h2>${info.isNew?'Login created ✅':'Login details'}</h2><p class="mut small">${kind==='parent'?'Parent':'Teacher'}: <b>${esc(kind==='parent'?x.parent:x.name)}</b>. Send this message on the academy WhatsApp.</p><div class="copybox">${esc(msg)}</div><div class="row" style="margin-top:10px;gap:8px"><a class="wa" href="${waLink(info.phone,msg)}" target="_blank" rel="noopener">📲 Send on WhatsApp</a><button class="btn ghost" id="cpL">Copy message</button></div>`);
   l.querySelector('#cpL').onclick=()=>navigator.clipboard.writeText(msg).then(()=>toast('Copied'),()=>toast('Select the text and copy it'))}
+
+/* ---------- Google Meet: automatic session links ---------- */
+const MEET_SCOPE='https://www.googleapis.com/auth/meetings.space.created';
+function gProvider(){const p=new firebase.auth.GoogleAuthProvider();p.addScope(MEET_SCOPE);return p}
+let MEET_TOK=null;
+function keepTok(res){const t=res&&res.credential&&res.credential.accessToken;if(t)MEET_TOK={t,at:Date.now()};return t}
+async function meetToken(){if(MEET_TOK&&Date.now()-MEET_TOK.at<50*60000)return MEET_TOK.t;
+  if(!auth.currentUser)throw new Error('log in with Google first');
+  return keepTok(await auth.currentUser.reauthenticateWithPopup(gProvider()))}
+async function createMeet(){const tok=await meetToken();if(!tok)throw new Error('Google did not give permission to create meetings');
+  const call=body=>fetch('https://meet.googleapis.com/v2/spaces',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  let r=await call({config:{accessType:'OPEN'}});if(r.status===400)r=await call({});
+  if(!r.ok){if(r.status===401)MEET_TOK=null;let t='';try{t=(await r.json()).error.message}catch(e){}throw new Error('Google Meet '+r.status+(t?' – '+t.slice(0,140):''))}
+  const j=await r.json();if(!j.meetingUri)throw new Error('Google Meet returned no link');return j.meetingUri}
+async function meetOrAuto(val,btn){val=(val||'').trim();if(val)return val;const old=btn.textContent;btn.disabled=true;btn.textContent='Creating the Meet link…';
+  try{return await createMeet()}catch(e){toast('⚠ Meet link not created automatically – paste one in the box. '+(e.message||e.code||''));return ''}finally{btn.disabled=false;btn.textContent=old}}
 function waLink(phone,msg){let d=phoneKey(phone);if(d.startsWith('0'))d='20'+d.slice(1);return 'https://wa.me/'+d+'?text='+encodeURIComponent(msg)}
 function loginModal(){const l=modal(`<h2>Log in · تسجيل الدخول</h2>
   <label>Phone number · رقم الموبايل</label><input id="lgId" inputmode="tel" autocomplete="username" placeholder="01xxxxxxxxx">
@@ -304,7 +320,7 @@ function loginModal(){const l=modal(`<h2>Log in · تسجيل الدخول</h2>
   const go=async()=>{const id=l.querySelector('#lgId').value,pw=l.querySelector('#lgPw').value.trim().toUpperCase();if(!id||!pw){toast('Enter your phone and code');return}
     try{await auth.signInWithEmailAndPassword(loginEmail(id),pw);closeModal()}catch(e){toast(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-login-credentials','auth/invalid-email'].includes(e.code)?'Wrong phone number or code · الرقم أو الكود غلط':'Could not log in: '+(e.code||e.message))}};
   l.querySelector('#lgOk').onclick=go;l.querySelector('#lgPw').onkeydown=e=>{if(e.key==='Enter')go()};
-  l.querySelector('#lgG').onclick=async()=>{try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());closeModal()}catch(e){toast('Google sign-in failed: '+(e.code||e.message))}}}
+  l.querySelector('#lgG').onclick=async()=>{try{keepTok(await auth.signInWithPopup(gProvider()));closeModal()}catch(e){toast('Google sign-in failed: '+(e.code||e.message))}}}
 
 
 /* ---------- utils ---------- */
@@ -504,9 +520,9 @@ function schedModal(id){const s=S.sessions.find(x=>x.id===id),f=fam(s.fam);const
   <label>Teacher</label><select id="sT">${tl.map(t=>`<option value="${t.id}" ${t.id===s.teacher?'selected':''}>${esc(t.name)} – ${money(t.rate)}/session</option>`).join('')}</select>
   <div class="grid g2"><div><label>Date</label><input type="date" id="sD" value="${(s.when||new Date().toISOString()).slice(0,10)}"></div><div><label>Time</label><input type="time" id="sH" value="${s.when?new Date(s.when).toTimeString().slice(0,5):'18:00'}"></div></div>
   <label>Week to teach</label><select id="sW">${CUR[f.year].weeks.map((w,i)=>`<option value="${i}" ${i===s.week?'selected':''}>${weekLabel(w)}</option>`).join('')}</select>
-  <label>Google Meet link (created from the academy account)</label><input id="sM" value="${esc(s.meet||'https://meet.google.com/new-'+Math.random().toString(36).slice(2,6))}">
+  <label>Google Meet link (created from the academy account)</label><input id="sM" value="${esc(/meet\.google\.com\/new-/.test(s.meet||'')?'':(s.meet||''))}" placeholder="Leave empty – created automatically">
   <div style="margin-top:12px"><button class="btn gold" id="sOk">Save & notify teacher and family</button></div>`);
-  l.querySelector('#sOk').onclick=()=>{s.teacher=l.querySelector('#sT').value;s.when=new Date(l.querySelector('#sD').value+'T'+l.querySelector('#sH').value).toISOString();s.week=+l.querySelector('#sW').value;s.meet=l.querySelector('#sM').value;s.status='scheduled';
+  l.querySelector('#sOk').onclick=async()=>{const mk=await meetOrAuto(l.querySelector('#sM').value,l.querySelector('#sOk'));if(!mk)return;s.teacher=l.querySelector('#sT').value;s.when=new Date(l.querySelector('#sD').value+'T'+l.querySelector('#sH').value).toISOString();s.week=+l.querySelector('#sW').value;s.meet=mk;s.status='scheduled';
     S.messages.push({id:'m'+Date.now(),thread:'staff:'+s.teacher,from:'admin',text:`New session: ${short(f.student)} (${yName(f.year)}) on ${fmt(s.when)} – ${weekLabel(CUR[f.year].weeks[s.week])}.`,at:new Date().toISOString()});
     S.messages.push({id:'m'+Date.now()+1,thread:'fam:'+f.id,from:'admin',text:`Your session is confirmed for ${fmt(s.when)}. Join from your account.`,at:new Date().toISOString()});
     save();closeModal();render();toast('Scheduled – teacher and family notified on the platform')}}
@@ -520,6 +536,7 @@ const INSTAPAY='academy@instapay'; /* to be replaced */
 const ld=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 function newBookingModal(pre){pre=pre||{};const ts=S.teachers;const soon=new Date(Date.now()+30*60000);
   const l=modal(`<h2>${pre.flying?'⚡ Flying session':'New booking'}</h2><p class="mut small">Fill this in after agreeing everything with the parent on WhatsApp.</p>
+  <label>Booking type</label><select id="nK"><option value="single">Single session – parent gets the Meet link on WhatsApp (no login)</option><option value="sub">Monthly subscriber – parent gets a login code</option></select>
   <div class="grid g2"><div><label>Parent name</label><input id="nP" value="${esc(pre.parent||'')}"></div><div><label>WhatsApp number</label><input id="nPh" placeholder="+20 1xxxxxxxxx" value="${esc(pre.phone||'')}"></div></div>
   <div class="grid g2"><div><label>Student name</label><input id="nS" value="${esc(pre.student||'')}"></div><div><label>Country</label><input id="nC" value="Egypt"></div></div>
   <div class="grid g2"><div><label>Programme</label><select id="nY">${PROGS.map(p=>`<option value="${p}" ${p===pre.level?'selected':''}>${CUR[p].name}</option>`).join('')}</select></div><div><label>Type</label><select id="nT"><option value="private">Private</option><option value="group">Group</option></select></div></div>
@@ -527,19 +544,29 @@ function newBookingModal(pre){pre=pre||{};const ts=S.teachers;const soon=new Dat
   <label>Teacher</label><select id="nTe">${ts.slice().sort((a,b)=>(b.avail?1:0)-(a.avail?1:0)).map(x=>`<option value="${x.id}">${x.avail?'🟢 ':''}${esc(x.name)} – ${money(x.rate)}/session</option>`).join('')}</select>
   <div class="grid g2"><div><label>Date</label><input type="date" id="nD" value="${ld(pre.flying?soon:new Date())}"></div><div><label>Time</label><input type="time" id="nH" value="${pre.flying?soon.toTimeString().slice(0,5):'18:00'}"></div></div>
   <label>Week to start from</label><select id="nW"></select>
-  <label>Google Meet link (academy account)</label><input id="nM" value="https://meet.google.com/new-${Math.random().toString(36).slice(2,6)}">
+  <label>Google Meet link</label><input id="nM" placeholder="Leave empty – created automatically">
+  <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:10px"><input type="checkbox" id="nPaid" checked style="width:auto"> Payment already received on WhatsApp – confirm the session now</label>
   <div style="margin-top:12px"><button class="btn gold" id="nOk">Create booking & get WhatsApp message</button></div>`);
   if(pre.topic)l.querySelector('#nM').insertAdjacentHTML('afterend',`<div class="notice small" style="margin-top:8px">Needs help with: <b>${esc(pre.topic)}</b></div>`);
   const fillW=()=>{const y=l.querySelector('#nY').value;const ws=CUR[y].weeks;l.querySelector('#nW').innerHTML=ws.length?ws.map((w,i)=>`<option value="${i}">${weekLabel(w)}</option>`).join(''):'<option value="0">Materials being prepared</option>';l.querySelector('#pP').value=PRICE[y]};
   l.querySelector('#nY').onchange=fillW;fillW();
-  l.querySelector('#nOk').onclick=()=>{const g=id=>l.querySelector(id).value.trim();if(!g('#nP')||!g('#nS')||!g('#nPh')){toast('Fill in parent, WhatsApp and student');return}
+  l.querySelector('#nOk').onclick=async()=>{const g=id=>l.querySelector(id).value.trim();if(!g('#nP')||!g('#nS')||!g('#nPh')){toast('Fill in parent, WhatsApp and student');return}
+    const meet=await meetOrAuto(g('#nM'),l.querySelector('#nOk'));if(!meet)return;
+    const kind=g('#nK'),paid=l.querySelector('#nPaid').checked;
     const fid='f'+Date.now(),y=g('#nY'),wk=+g('#nW');const code=newCode();
-    S.families.push({id:fid,parent:g('#nP'),phone:g('#nPh'),email:'',country:g('#nC'),student:g('#nS'),year:y,type:g('#nT'),week:wk,lesson:PLANS[y]?wk*2:0});
+    S.families.push({id:fid,parent:g('#nP'),phone:g('#nPh'),email:'',country:g('#nC'),student:g('#nS'),year:y,type:g('#nT'),week:wk,lesson:PLANS[y]?wk*2:0,plan:kind});
     if(pre.fid){const x=S.flying.find(y=>y.id===pre.fid);if(x)x.status='booked'}
-    const s={flying:!!pre.flying,topic:pre.topic||'',id:'s'+Date.now(),fam:fid,status:'pending',price:+g('#pP'),cur:g('#pC'),teacher:g('#nTe'),when:new Date(g('#nD')+'T'+g('#nH')).toISOString(),meet:g('#nM'),week:wk,payRef:''};S.sessions.push(s);save();createLogin('parent',fid,g('#nPh'),g('#nP'),code).catch(e=>toast(e.code==='auth/email-already-in-use'?'⚠ This phone already has a login – open Students & families → Login to fix':'⚠ Login not created: '+(e.code||e.message)));
-    const msg=`Hello ${g('#nP')} 👋\nWelcome to Educate Me Up!\n\n${g('#nS')}'s ${pre.flying?'⚡ Flying Session':'session'} (${CUR[y].name}) is booked for ${fmt(s.when)}.\n\n1) Log in: ${SITE_URL}\n   Phone: ${phoneKey(g('#nPh'))}\n   Access code: ${code}\n2) Pay ${money(s.price,s.cur)} by InstaPay to ${INSTAPAY}\n3) Press “I have paid” in your account and send the transfer screenshot here – your session will then be confirmed.\n\nYou'll join the session, see the weekly plan and message the teacher from your account.`;
-    const l2=modal(`<h2>Booking created ✅</h2><p class="mut small">Copy this message and send it to the parent on the academy WhatsApp.</p><div class="copybox" id="cpy">${esc(msg)}</div><div class="row" style="margin-top:10px;gap:8px"><a class="wa" href="${waLink(g('#nPh'),msg)}" target="_blank" rel="noopener">📲 Send on WhatsApp</a><button class="btn ghost" id="cpB">Copy message</button></div>`);
-    l2.querySelector('#cpB').onclick=()=>{navigator.clipboard.writeText(msg).then(()=>toast('Copied'),()=>toast('Select the text and copy it'))};render()}}
+    const s={flying:!!pre.flying,topic:pre.topic||'',id:'s'+Date.now(),fam:fid,status:paid?'scheduled':'pending',price:+g('#pP'),cur:g('#pC'),teacher:g('#nTe'),when:new Date(g('#nD')+'T'+g('#nH')).toISOString(),meet,week:wk,payRef:paid?'Paid – confirmed on WhatsApp':''};S.sessions.push(s);
+    if(paid)S.messages.push({id:'m'+Date.now(),thread:'staff:'+s.teacher,from:'admin',text:`New session: ${short(g('#nS'))} (${yName(y)}) on ${fmt(s.when)}.`,at:new Date().toISOString()});
+    save();
+    if(kind==='sub')createLogin('parent',fid,g('#nPh'),g('#nP'),code).catch(e=>toast(e.code==='auth/email-already-in-use'?'⚠ This phone already has a login – open Students & families → Login to fix':'⚠ Login not created: '+(e.code||e.message)));
+    const what=pre.flying?'⚡ Flying Session':'session',pay=paid?'':'\n\nPlease send the transfer screenshot here so we can confirm it.';
+    const msg=kind==='sub'
+      ?`Hello ${g('#nP')} 👋\nWelcome to Educate Me Up!\n\n${g('#nS')}'s first ${what} (${CUR[y].name}) is ${paid?'confirmed':'booked'} for ${fmt(s.when)}.\n\nLog in: ${SITE_URL}\nPhone: ${phoneKey(g('#nPh'))}\nAccess code: ${code}\n\nIn your account you will find the session link, the weekly plan, homework and the weekly report.${pay}`
+      :`Hello ${g('#nP')} 👋\n${g('#nS')}'s ${what} (${CUR[y].name}) is ${paid?'confirmed':'booked'} for ${fmt(s.when)}.\n\nJoin at the session time from this link:\n${meet}${pay}\n\nEducate Me Up`;
+    const l2=modal(`<h2>Booking created ✅</h2><div class="notice small" style="margin-bottom:10px"><b>This message is for the PARENT only.</b> The teacher needs nothing from you – the session ${paid?'is already in the teacher’s account':'appears in the teacher’s account once you confirm the payment'}.</div><div class="copybox" id="cpy">${esc(msg)}</div><div class="row" style="margin-top:10px;gap:8px"><a class="wa" href="${waLink(g('#nPh'),msg)}" target="_blank" rel="noopener">📲 Send to the parent on WhatsApp</a><button class="btn ghost" id="cpB">Copy message</button><button class="btn ghost" id="cpM">Copy Meet link only</button></div><p class="mut small" style="margin-top:10px">Meet link: ${esc(meet)}</p>`);
+    l2.querySelector('#cpB').onclick=()=>{navigator.clipboard.writeText(msg).then(()=>toast('Copied'),()=>toast('Select the text and copy it'))};
+    l2.querySelector('#cpM').onclick=()=>{navigator.clipboard.writeText(meet).then(()=>toast('Meet link copied'),()=>toast('Select the link and copy it'))};render()}}
 function acceptModal(rid){const r=S.requests.find(x=>x.id===rid);
   const l=modal(`<h2>Create booking</h2><p class="mut">${esc(r.student)} · ${yName(r.year)} · ${r.type} · ${esc(r.country||'Egypt')}</p>${priceFields(PRICE[r.year],'EGP')}<div style="margin-top:12px"><button class="btn gold" id="aOk">Create booking – awaiting payment</button></div>`);
   l.querySelector('#aOk').onclick=()=>{const id='f'+Date.now();S.families.push({id,parent:r.parent,phone:r.phone,email:'',country:r.country||'Egypt',student:r.student,year:r.year,type:r.type,week:0});S.sessions.push({id:'s'+Date.now(),fam:id,status:'pending',price:+l.querySelector('#pP').value,cur:l.querySelector('#pC').value,teacher:null,when:null,meet:'',week:0,payRef:''});r.status='done';save();closeModal();tab='pipe';render();setTimeout(()=>showLogin('parent',id),400)}}
@@ -630,15 +657,16 @@ function bind(){
     <div class="grid g2"><div><label>First session date</label><input type="date" id="aD" value="${ld(nxt)}"></div><div><label>Time</label><input type="time" id="aH" value="${last.when?new Date(last.when).toTimeString().slice(0,5):'18:00'}"></div></div>
     <div class="grid g2"><div><label>Repeat</label><select id="aR"><option value="1">Every week (same day & time)</option><option value="2">Twice a week</option><option value="0">Only once</option></select></div><div id="aD2w"><label>Second day each week (days after the first)</label><select id="aD2">${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${n===3?'selected':''}>+${n} days</option>`).join('')}</select></div></div>
     <div class="grid g2"><div><label>How many sessions</label><select id="aN">${[1,2,4,6,8,12,16,24].map(n=>`<option ${n===8?'selected':''}>${n}</option>`).join('')}</select></div><div><label>Price per session</label><input id="aP" type="number" value="${last.price||PRICE[f.year]||400}"></div></div>
-    <label>Google Meet link (same link every week)</label><input id="aM" value="${esc(last.meet||'')}" placeholder="https://meet.google.com/...">
+    <label>Google Meet link (same link every week)</label><input id="aM" value="${esc(/meet\.google\.com\/new-/.test(last.meet||'')?'':(last.meet||''))}" placeholder="Leave empty – created automatically">
     <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:10px"><input type="checkbox" id="aPaid" style="width:auto"> Already paid (e.g. the month is paid) – confirm the sessions now</label>
     <div style="margin-top:12px"><button class="btn gold" id="aOk">Create sessions</button></div>`);
     const sync=()=>{l.querySelector('#aD2w').style.display=l.querySelector('#aR').value==='2'?'':'none'};l.querySelector('#aR').onchange=sync;sync();
-    l.querySelector('#aOk').onclick=()=>{const g=id=>l.querySelector(id).value;const n=+g('#aN'),rep=g('#aR'),d2=+g('#aD2'),t=g('#aT');if(!t){toast('Add a teacher first');return}
+    l.querySelector('#aOk').onclick=async()=>{const g=id=>l.querySelector(id).value;const n=+g('#aN'),rep=g('#aR'),d2=+g('#aD2'),t=g('#aT');if(!t){toast('Add a teacher first');return}
+      const mk=await meetOrAuto(g('#aM'),l.querySelector('#aOk'));if(!mk)return;
       const base=new Date(g('#aD')+'T'+g('#aH'));const dates=[];let wk=0;
       while(dates.length<(rep==='0'?1:n)){const a=new Date(base.getTime()+wk*7*864e5);dates.push(a);if(rep==='2'&&dates.length<n)dates.push(new Date(a.getTime()+d2*864e5));if(rep==='0')break;wk++}
       const paid=l.querySelector('#aPaid').checked;let ls=f.lesson||0;
-      dates.forEach((d,i)=>S.sessions.push({id:'s'+Date.now()+'_'+i,fam:f.id,status:paid?'scheduled':'pending',price:+g('#aP'),cur:'EGP',teacher:t,when:d.toISOString(),meet:g('#aM'),week:f.week,lesson:PLANS[f.year]?Math.min(ls+i,PLANS[f.year].sessions.length-1):undefined,payRef:paid?'Paid (monthly)':''}));
+      dates.forEach((d,i)=>S.sessions.push({id:'s'+Date.now()+'_'+i,fam:f.id,status:paid?'scheduled':'pending',price:+g('#aP'),cur:'EGP',teacher:t,when:d.toISOString(),meet:mk,week:f.week,lesson:PLANS[f.year]?Math.min(ls+i,PLANS[f.year].sessions.length-1):undefined,payRef:paid?'Paid (monthly)':''}));
       save();closeModal();render();toast(dates.length+' sessions created')}});
   document.querySelectorAll('[data-login]').forEach(b=>b.onclick=()=>{const [k,id]=b.dataset.login.split(':');b.disabled=true;showLogin(k,id).finally(()=>b.disabled=false)});
   const at=document.getElementById('addT');if(at)at.onclick=()=>{const l=modal(`<h2>Add teacher</h2><label>Full name</label><input id="tN"><label>Phone (used to log in)</label><input id="tP" inputmode="tel" placeholder="01xxxxxxxxx">
