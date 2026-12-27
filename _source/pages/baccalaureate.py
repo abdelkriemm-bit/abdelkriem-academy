@@ -124,6 +124,8 @@ def _skill_nav():
             '.stile{display:flex;flex-direction:column;justify-content:center;min-height:120px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 18px;text-decoration:none;color:var(--navy);box-shadow:var(--shadow);transition:transform .15s,border-color .15s}'
             '.stile:hover{transform:translateY(-2px);border-color:var(--gold)}.stile.on{border-color:var(--gold);background:#fbf1dc}'
             '.stile b{font-family:Fraunces,serif;font-size:1.35rem;text-align:right}.stile span[dir]{text-align:right}.stile .sar{font-weight:800;font-size:1.05rem;margin-top:2px}.stile span[dir]{color:#7f5c1c;font-weight:700;font-size:.85rem;margin-top:6px}</style>'
+            '<style>.zban{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:var(--navy);color:#fff;border-radius:18px;padding:20px 24px;margin:0 0 26px;text-decoration:none}.zban b{display:block;font-size:1.3rem;color:#fff}.zban span{color:#dfe5f0}.zban i{font-style:normal;font-weight:800;background:var(--gold);color:var(--navy);border-radius:999px;padding:9px 18px;white-space:nowrap}</style>'
+            '<a class="zban" href="bac-assessments.html"><div><b>جديد: التقييمات ونماذج الامتحانات</b><span>كتاب التقييمات الرسمي (88 صفحة) و5 نماذج امتحانات بالإجابات</span></div><i>ادخل القسم ←</i></a>'
             '<h2 style="margin:0 0 .3rem">اختار المهارة:</h2><div class="stiles">' + t + '</div><p id="sall" hidden><a href="#">← كل المهارات</a></p>')
 _BAC_JS = """<script>(function(){var t=document.querySelectorAll('.stile'),b=document.querySelectorAll('section.skill'),a=document.getElementById('sall');
 function show(){var h=location.hash.slice(1),ok=false;b.forEach(function(x){if(x.id===h)ok=true});b.forEach(function(x){x.hidden=x.id!==h});
@@ -182,6 +184,7 @@ bac2 = BAC_CSS + '''<section class="phead"><div class="wrap"><p class="kicker">�
 <li><a href="https://egyptianbaccalaureate.blob.core.windows.net/egyptianbaccalaureate/Eng-L1-EB-Part1.pdf" target="_blank" rel="noopener" dir="ltr">English — Part 1 (Units 1–5)</a></li>
 <li><a href="https://egyptianbaccalaureate.blob.core.windows.net/egyptianbaccalaureate/Eng-L1-EB-Part2.pdf" target="_blank" rel="noopener" dir="ltr">English — Part 2 (Units 6–10)</a></li>
 <li><a href="https://egyptianbaccalaureate.blob.core.windows.net/egyptianbaccalaureate/Story-En-EB-L1.pdf" target="_blank" rel="noopener" dir="ltr">The Lost World — Adapted for Grade 11 (القصة)</a></li>
+<li><a href="bac-assessments.html" dir="ltr">Performance Tasks and Assessments — Part 1 (كتاب التقييمات)</a></li>
 </ul>
 <p>أسئلة التدريب في الدروس معمولة بنفس شكل أسئلة الـ Consolidation Reviews اللي في كتاب الوزارة.</p></div>
 {_skills()}
