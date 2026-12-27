@@ -62,7 +62,7 @@ _zb = _ZCSS + pagehead("تانية بكالوريا English", "التقييما�
 <div class="stiles"><a class="stile" href="#book"><b>كتاب التقييمات</b><span>الكتاب الرسمي من الوزارة · 88 صفحة</span></a><a class="stile" href="#exams"><b>نماذج الامتحانات</b><span>5 نماذج تتحل أونلاين أو تتطبع</span></a></div>
 <h2 id="book">1. كتاب التقييمات (الجزء الأول)</h2>
 <p>ده كتاب <b dir="ltr">Performance Tasks and Assessments – Part 1</b> اللي نازل على موقع الوزارة لتانية بكالوريا. بيغطي الوحدات من 1 لـ 5 والفصول من 1 لـ 5 من <b dir="ltr">The Lost World</b>.</p>
-<div class="zbtn"><a class="btn" href="{_ZBOOK}" target="_blank" rel="noopener">افتح الكتاب من موقع الوزارة</a><a class="btn alt" href="https://drive.google.com/file/d/{_ZDRIVE}/view" target="_blank" rel="noopener">افتحه على Google Drive</a></div>
+<div class="zbtn"><a class="btn" href="{_ZBOOK}" target="_blank" rel="noopener">افتح الكتاب من موقع الوزارة</a><a class="btn alt" href="https://drive.google.com/uc?export=download&amp;id={_ZDRIVE}">حمّل الكتاب PDF</a><a class="btn alt" href="baccalaureate.html#downloads">حمّل باقي الكتب والقصة</a></div>
 <div class="viewer"><iframe src="https://drive.google.com/file/d/{_ZDRIVE}/preview" title="كتاب التقييمات - تانية بكالوريا English" loading="lazy" allow="fullscreen"></iframe></div>
 <h2>إيه اللي في كل صفحة؟</h2>
 <div class="tw"><table><thead><tr><th>الجزء</th><th>الصفحات</th></tr></thead><tbody>{_zmaprows}</tbody></table></div>

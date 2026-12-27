@@ -125,7 +125,7 @@ def _skill_nav():
             '.stile:hover{transform:translateY(-2px);border-color:var(--gold)}.stile.on{border-color:var(--gold);background:#fbf1dc}'
             '.stile b{font-family:Fraunces,serif;font-size:1.35rem;text-align:right}.stile span[dir]{text-align:right}.stile .sar{font-weight:800;font-size:1.05rem;margin-top:2px}.stile span[dir]{color:#7f5c1c;font-weight:700;font-size:.85rem;margin-top:6px}</style>'
             '<style>.zban{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:var(--navy);color:#fff;border-radius:18px;padding:20px 24px;margin:0 0 26px;text-decoration:none}.zban b{display:block;font-size:1.3rem;color:#fff}.zban span{color:#dfe5f0}.zban i{font-style:normal;font-weight:800;background:var(--gold);color:var(--navy);border-radius:999px;padding:9px 18px;white-space:nowrap}</style>'
-            '<a class="zban" href="bac-assessments.html"><div><b>جديد: التقييمات ونماذج الامتحانات</b><span>كتاب التقييمات الرسمي (88 صفحة) و5 نماذج امتحانات بالإجابات</span></div><i>ادخل القسم ←</i></a>'
+            '<a class="zban" href="bac-assessments.html"><div><b>جديد: التقييمات ونماذج الامتحانات</b><span>كتاب التقييمات الرسمي (88 صفحة) و5 نماذج امتحانات بالإجابات</span></div><i>ادخل القسم ←</i></a><p style="margin:-12px 0 24px"><a href="#downloads" style="font-weight:700;color:var(--navy)">↓ حمّل الكتب والقصة والتقييمات والنماذج PDF</a></p>'
             '<h2 style="margin:0 0 .3rem">اختار المهارة:</h2><div class="stiles">' + t + '</div><p id="sall" hidden><a href="#">← كل المهارات</a></p>')
 _BAC_JS = """<script>(function(){var t=document.querySelectorAll('.stile'),b=document.querySelectorAll('section.skill'),a=document.getElementById('sall');
 function show(){var h=location.hash.slice(1),ok=false;b.forEach(function(x){if(x.id===h)ok=true});b.forEach(function(x){x.hidden=x.id!==h});
@@ -179,13 +179,21 @@ bac2 = BAC_CSS + '''<section class="phead"><div class="wrap"><p class="kicker">�
 <section class="block"><div class="wrap">
 {_skill_nav()}
 <div class="howto"><p><b>إزاي تذاكر:</b> اختار المهارة، وبعدين ادخل على الدروس بالترتيب: Lesson 1 ثم Lesson 2 وهكذا. جوه كل درس هتلاقي الشرح بالعربي والإنجليزي والتدريبات.</p></div>
-<div class="howto official"><p><b>كتب الوزارة الرسمية (PDF من موقع الوزارة):</b></p>
+<div class="howto dlbox" id="downloads"><style>.dlbox h3{{margin:14px 0 8px;font-size:1.05rem;color:var(--navy)}}.dlbox ul{{list-style:none;margin:0;padding:0;display:grid;gap:8px}}.dlbox li{{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px}}.dlbox li b{{display:block;color:var(--navy)}}.dlbox li span{{display:block;color:var(--muted);font-size:.9rem;text-align:right}}.dlbox li p{{display:flex;gap:10px;align-items:center}}.dlbox li a{{font-weight:700;color:var(--navy)}}.dlbox li a.dl{{background:var(--navy);color:#fff;border-radius:999px;padding:8px 18px;text-decoration:none}}</style>
+<p><b>حمّل كل ملفات تانية بكالوريا English</b></p>
+<h3>كتب الوزارة الرسمية</h3>
 <ul>
-<li><a href="https://egyptianbaccalaureate.blob.core.windows.net/egyptianbaccalaureate/Eng-L1-EB-Part1.pdf" target="_blank" rel="noopener" dir="ltr">English — Part 1 (Units 1–5)</a></li>
-<li><a href="https://egyptianbaccalaureate.blob.core.windows.net/egyptianbaccalaureate/Eng-L1-EB-Part2.pdf" target="_blank" rel="noopener" dir="ltr">English — Part 2 (Units 6–10)</a></li>
-<li><a href="https://egyptianbaccalaureate.blob.core.windows.net/egyptianbaccalaureate/Story-En-EB-L1.pdf" target="_blank" rel="noopener" dir="ltr">The Lost World — Adapted for Grade 11 (القصة)</a></li>
-<li><a href="bac-assessments.html" dir="ltr">Performance Tasks and Assessments — Part 1 (كتاب التقييمات)</a></li>
+<li><div><b>كتاب الطالب – الجزء الأول</b><span dir="ltr">English Student’s Book · Part 1 (Units 1–5) · 34 MB</span></div><p><a class="dl" href="https://drive.google.com/uc?export=download&amp;id=18GwAkrjUJ5rz5dVLekNlJwJyWoayZjZt">تحميل PDF</a><a href="https://egyptianbaccalaureate.blob.core.windows.net/egyptianbaccalaureate/Eng-L1-EB-Part1.pdf" target="_blank" rel="noopener">اقراه أونلاين</a></p></li>
+<li><div><b>كتاب الطالب – الجزء التاني</b><span dir="ltr">English Student’s Book · Part 2 (Units 6–10) · 32 MB</span></div><p><a class="dl" href="https://drive.google.com/uc?export=download&amp;id=1Jaw_57JFPfGEExiwoj4vLku0D2zh-Wy_">تحميل PDF</a><a href="https://egyptianbaccalaureate.blob.core.windows.net/egyptianbaccalaureate/Eng-L1-EB-Part2.pdf" target="_blank" rel="noopener">اقراه أونلاين</a></p></li>
+<li><div><b>القصة</b><span dir="ltr">The Lost World · Adapted for Grade 11 · 3 MB</span></div><p><a class="dl" href="https://drive.google.com/uc?export=download&amp;id=1-8_egt24hVS4djC2phQSIUZA6XuDvIB3">تحميل PDF</a><a href="https://egyptianbaccalaureate.blob.core.windows.net/egyptianbaccalaureate/Story-En-EB-L1.pdf" target="_blank" rel="noopener">اقراه أونلاين</a></p></li>
+<li><div><b>كتاب التقييمات – الجزء الأول</b><span dir="ltr">Performance Tasks and Assessments · Part 1 · 3 MB</span></div><p><a class="dl" href="https://drive.google.com/uc?export=download&amp;id=1Cg5tWLgplT7c2t9oQmVrLHLDFA_jGeD-">تحميل PDF</a><a href="bac-assessments.html#book">اقراه أونلاين</a></p></li>
 </ul>
+<h3>نماذج امتحانات من تأليفنا (مش من الوزارة)</h3>
+<ul>
+<li><div><b>5 نماذج امتحانات</b><span dir="ltr">Model Exams 1–5 · 0.5 MB</span></div><p><a class="dl" href="files/Baccalaureate-Year-2-English-Model-Exams.pdf" download>تحميل PDF</a><a href="bac-assessments.html#exams">اقراه أونلاين</a></p></li>
+<li><div><b>إجابات النماذج</b><span dir="ltr">Model Exams 1–5 · Answers · 0.4 MB</span></div><p><a class="dl" href="files/Baccalaureate-Year-2-English-Model-Exams-Answers.pdf" download>تحميل PDF</a><a href="bac-assessments.html#exams">اقراه أونلاين</a></p></li>
+</ul>
+<p style="margin-top:14px">كتب الوزارة ملك وزارة التربية والتعليم والتعليم الفني، ومتاحة على موقعها الرسمي.</p>
 <p>أسئلة التدريب في الدروس معمولة بنفس شكل أسئلة الـ Consolidation Reviews اللي في كتاب الوزارة.</p></div>
 {_skills()}
 </div></section>{_BAC_JS}
